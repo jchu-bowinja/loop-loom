@@ -62,3 +62,42 @@
   width: 100%;
   height: 140px;
 }
+
+.blockList {
+  list-style: none;
+  margin: 0;
+  padding: 8px 10px;
+  border-top: 1px solid #1a2a1a;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.blockList li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #141a14;
+  font-size: 0.65rem;
+  color: #7a9a7a;
+  font-family: 'Courier New', Courier, monospace;
+}
+
+.blockKey {
+  color: #5dff8a;
+  font-weight: 700;
+}
+
+.blockLive {
+  color: #ff6b6b;
+  font-size: 0.55rem;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chordDisplay {
+    transition: none;
+  }
+}

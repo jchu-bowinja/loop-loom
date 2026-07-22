@@ -7,6 +7,51 @@
   border: 1px solid #2a3a2a;
 }
 
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.recordBtn,
+.stopBtn,
+.layerBtn {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.recordBtn {
+  background: #c62828;
+  color: white;
+}
+
+.stopBtn {
+  background: #37474f;
+  color: white;
+}
+
+.layerBtn {
+  background: #2e7d32;
+  color: white;
+}
+
+.transportHint {
+  font-size: 0.7rem;
+  color: #5a7a5a;
+}
+
+.recordBtn:focus-visible,
+.stopBtn:focus-visible,
+.layerBtn:focus-visible {
+  outline: 2px solid #5dff8a;
+  outline-offset: 2px;
+}
+
 .tracks {
   display: grid;
   grid-template-columns: repeat(6, 1fr);

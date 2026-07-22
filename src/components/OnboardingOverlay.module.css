@@ -1,0 +1,87 @@
+.overlay {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  width: min(92vw, 360px);
+  pointer-events: none;
+}
+
+/* Keep the card away from the sticky play area at the bottom. */
+.placement_play,
+.placement_mod {
+  top: max(72px, env(safe-area-inset-top, 0px) + 56px);
+}
+
+.placement_loop {
+  top: max(56px, env(safe-area-inset-top, 0px) + 40px);
+}
+
+.card {
+  pointer-events: auto;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: #141a14;
+  border: 2px solid #5dff8a;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.stepCount {
+  margin: 0 0 4px;
+  font-size: 0.7rem;
+  color: #5dff8a;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.title {
+  margin: 0 0 8px;
+  font-size: 1rem;
+  color: #c8e6c9;
+}
+
+.body {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: #7a9a7a;
+}
+
+.hint {
+  margin: 0 0 12px;
+  font-size: 0.75rem;
+  color: #5dff8a;
+  font-weight: 600;
+}
+
+.skipBtn {
+  padding: 6px 12px;
+  border: 1px solid #2a3a2a;
+  border-radius: 6px;
+  background: transparent;
+  color: #7a9a7a;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.skipBtn:hover {
+  color: #c8e6c9;
+  border-color: #3a5a3a;
+}
+
+@media (max-width: 480px) {
+  .placement_play,
+  .placement_mod {
+    top: max(64px, env(safe-area-inset-top, 0px) + 48px);
+  }
+
+  .placement_loop {
+    top: max(48px, env(safe-area-inset-top, 0px) + 32px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    box-shadow: none;
+  }
+}

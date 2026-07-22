@@ -1,5 +1,5 @@
-import type { ArpPattern, ArpRate, DelaySetting, Key, PlayMode, StrumSpeed } from '../types';
-import { ARP_PATTERNS, KEYS, PLAY_MODES } from '../types';
+import type { ArpPattern, ArpRate, DelaySetting, InstrumentId, Key, PlayMode, StrumSpeed } from '../types';
+import { ARP_PATTERNS, INSTRUMENTS, KEYS, PLAY_MODES } from '../types';
 import styles from './MenuBar.module.css';
 
 type MenuId = 'key' | 'sound' | 'bpm' | 'mode' | null;
@@ -9,6 +9,7 @@ interface MenuBarProps {
   onMenuToggle: (menu: MenuId) => void;
   keyName: Key;
   octave: number;
+  instrumentId: InstrumentId;
   instrumentLabel: string;
   bpm: number;
   playMode: PlayMode;
@@ -20,14 +21,15 @@ interface MenuBarProps {
   delaySetting: DelaySetting;
   onKeyChange: (key: Key) => void;
   onOctaveChange: (delta: number) => void;
-  onCycleInstrument: () => void;
+  onSetInstrument: (id: InstrumentId) => void;
   onBpmChange: (bpm: number) => void;
-  onCyclePlayMode: () => void;
+  onSetPlayMode: (mode: PlayMode) => void;
   onCycleStrumSpeed: () => void;
   onCycleArpPattern: () => void;
   onCycleArpRate: () => void;
   onToggleReverb: () => void;
   onCycleDelay: () => void;
+  onOpenHelp: () => void;
 }
 
 export function MenuBar({
@@ -35,6 +37,7 @@ export function MenuBar({
   onMenuToggle,
   keyName,
   octave,
+  instrumentId,
   instrumentLabel,
   bpm,
   playMode,
@@ -46,17 +49,20 @@ export function MenuBar({
   delaySetting,
   onKeyChange,
   onOctaveChange,
-  onCycleInstrument,
+  onSetInstrument,
   onBpmChange,
-  onCyclePlayMode,
+  onSetPlayMode,
   onCycleStrumSpeed,
   onCycleArpPattern,
   onCycleArpRate,
   onToggleReverb,
   onCycleDelay,
+  onOpenHelp,
 }: MenuBarProps) {
   const currentMode = PLAY_MODES.find((m) => m.id === playMode);
   const currentArpPattern = ARP_PATTERNS.find((p) => p.id === arpPattern);
+
+  const toggle = (menu: MenuId) => onMenuToggle(activeMenu === menu ? null : menu);
 
   return (
     <div className={styles.bar}>
@@ -64,35 +70,46 @@ export function MenuBar({
         <button
           type="button"
           className={`${styles.menuBtn} ${styles.keyBtn} ${activeMenu === 'key' ? styles.open : ''}`}
-          onClick={() => onMenuToggle(activeMenu === 'key' ? null : 'key')}
+          onClick={() => toggle('key')}
+          aria-expanded={activeMenu === 'key'}
+          aria-controls="menu-key"
         >
           Key
         </button>
         <button
           type="button"
           className={`${styles.menuBtn} ${styles.soundBtn} ${activeMenu === 'sound' ? styles.open : ''}`}
-          onClick={() => onMenuToggle(activeMenu === 'sound' ? null : 'sound')}
+          onClick={() => toggle('sound')}
+          aria-expanded={activeMenu === 'sound'}
+          aria-controls="menu-sound"
         >
           Sound
         </button>
         <button
           type="button"
           className={`${styles.menuBtn} ${styles.modeBtn} ${activeMenu === 'mode' ? styles.open : ''}`}
-          onClick={() => onMenuToggle(activeMenu === 'mode' ? null : 'mode')}
+          onClick={() => toggle('mode')}
+          aria-expanded={activeMenu === 'mode'}
+          aria-controls="menu-mode"
         >
           {playModeLabel}
         </button>
         <button
           type="button"
           className={`${styles.menuBtn} ${styles.bpmBtn} ${activeMenu === 'bpm' ? styles.open : ''}`}
-          onClick={() => onMenuToggle(activeMenu === 'bpm' ? null : 'bpm')}
+          onClick={() => toggle('bpm')}
+          aria-expanded={activeMenu === 'bpm'}
+          aria-controls="menu-bpm"
         >
           BPM {bpm}
+        </button>
+        <button type="button" className={styles.helpBtn} onClick={onOpenHelp} aria-label="Open help">
+          ?
         </button>
       </div>
 
       {activeMenu === 'key' && (
-        <div className={styles.panel}>
+        <div className={styles.panel} id="menu-key">
           <div className={styles.keyGrid}>
             {KEYS.map((k) => (
               <button
@@ -100,6 +117,7 @@ export function MenuBar({
                 type="button"
                 className={`${styles.keyOption} ${k === keyName ? styles.selected : ''}`}
                 onClick={() => onKeyChange(k)}
+                aria-pressed={k === keyName}
               >
                 {k}
               </button>
@@ -118,16 +136,27 @@ export function MenuBar({
       )}
 
       {activeMenu === 'sound' && (
-        <div className={styles.panel}>
+        <div className={styles.panel} id="menu-sound">
           <p className={styles.currentSound}>{instrumentLabel}</p>
-          <button type="button" className={styles.cycleBtn} onClick={onCycleInstrument}>
-            Next sound →
-          </button>
+          <div className={styles.optionGrid}>
+            {INSTRUMENTS.map((inst) => (
+              <button
+                key={inst.id}
+                type="button"
+                className={`${styles.optionBtn} ${inst.id === instrumentId ? styles.selectedOption : ''}`}
+                onClick={() => onSetInstrument(inst.id)}
+                aria-pressed={inst.id === instrumentId}
+              >
+                {inst.label}
+              </button>
+            ))}
+          </div>
           <div className={styles.fxRow}>
             <button
               type="button"
               className={`${styles.fxBtn} ${reverbOn ? styles.fxOn : ''}`}
               onClick={onToggleReverb}
+              aria-pressed={reverbOn}
             >
               Reverb {reverbOn ? 'ON' : 'OFF'}
             </button>
@@ -139,12 +168,22 @@ export function MenuBar({
       )}
 
       {activeMenu === 'mode' && (
-        <div className={styles.panel}>
+        <div className={styles.panel} id="menu-mode">
           <p className={styles.modeTitle}>{currentMode?.label ?? playModeLabel}</p>
           <p className={styles.modeDesc}>{currentMode?.description}</p>
-          <button type="button" className={styles.cycleBtn} onClick={onCyclePlayMode}>
-            Next mode →
-          </button>
+          <div className={styles.optionGrid}>
+            {PLAY_MODES.map((mode) => (
+              <button
+                key={mode.id}
+                type="button"
+                className={`${styles.optionBtn} ${mode.id === playMode ? styles.selectedOption : ''}`}
+                onClick={() => onSetPlayMode(mode.id)}
+                aria-pressed={mode.id === playMode}
+              >
+                {mode.label}
+              </button>
+            ))}
+          </div>
           {playMode === 'strum' && (
             <button type="button" className={styles.subBtn} onClick={onCycleStrumSpeed}>
               Strum speed: {strumSpeed}
@@ -164,7 +203,7 @@ export function MenuBar({
       )}
 
       {activeMenu === 'bpm' && (
-        <div className={styles.panel}>
+        <div className={styles.panel} id="menu-bpm">
           <label className={styles.bpmSlider}>
             Tempo: {bpm} BPM
             <input

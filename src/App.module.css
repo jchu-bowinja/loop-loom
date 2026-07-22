@@ -58,6 +58,10 @@
   font-size: 0.9rem;
 }
 
+.overlayIntro {
+  line-height: 1.45;
+}
+
 .startBtn {
   padding: 14px 32px;
   border: none;
@@ -73,6 +77,13 @@
 .startBtn:hover {
   filter: brightness(1.1);
   transform: scale(1.03);
+}
+
+.startError {
+  margin: 0 0 16px;
+  color: #ffcdd2;
+  font-size: 0.875rem;
+  line-height: 1.4;
 }
 
 .playArea {

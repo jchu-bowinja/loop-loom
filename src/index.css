@@ -28,6 +28,13 @@ button {
   font-family: inherit;
 }
 
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid #5dff8a;
+  outline-offset: 2px;
+}
+
 input[type='range'] {
   accent-color: #5dff8a;
 }

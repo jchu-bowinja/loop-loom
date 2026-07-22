@@ -1,0 +1,69 @@
+.panel {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #1a221a;
+  border: 1px solid #2a3a2a;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.label {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.7rem;
+  color: #7a9a7a;
+}
+
+.input,
+.select {
+  padding: 6px 8px;
+  border: 1px solid #2a3a2a;
+  border-radius: 4px;
+  background: #0a0f0a;
+  color: #c8e6c9;
+  font-size: 0.75rem;
+}
+
+.btn,
+.btnSecondary {
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn {
+  border: none;
+  background: #3d5a3d;
+  color: #5dff8a;
+}
+
+.btnSecondary {
+  border: 1px solid #2a3a2a;
+  background: #1e281e;
+  color: #7a9a7a;
+}
+
+.saved {
+  margin: 8px 0 0;
+  font-size: 0.65rem;
+  color: #4a6a4a;
+}
+
+.exportRow {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.exportRow button {
+  flex: 1;
+}

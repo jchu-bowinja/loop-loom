@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ChordDegree, LooperState } from '../types';
 import { DEGREE_TO_KEY } from '../types';
 import styles from './ChordVisualizer.module.css';
@@ -36,6 +36,18 @@ const DEGREE_COLORS: Record<ChordDegree, string> = {
 
 const WINDOW_MS = 10_000;
 
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReduced(mq.matches);
+    const handler = () => setReduced(mq.matches);
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
+  }, []);
+  return reduced;
+}
+
 export function ChordVisualizer({
   blocks,
   keyLabel,
@@ -48,6 +60,26 @@ export function ChordVisualizer({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const blocksRef = useRef(blocks);
   blocksRef.current = blocks;
+  const reducedMotion = usePrefersReducedMotion();
+  const [pageVisible, setPageVisible] = useState(() =>
+    typeof document === 'undefined' ? true : !document.hidden,
+  );
+
+  useEffect(() => {
+    const onVisibility = () => setPageVisible(!document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
+  const isActive =
+    looperState === 'record' ||
+    looperState === 'countIn' ||
+    looperState === 'syncing' ||
+    looperState === 'loop';
+
+  const hasLiveBlocks = blocks.some((b) => b.endMs === null);
+  const shouldAnimate =
+    pageVisible && !reducedMotion && (hasLiveBlocks || isActive || blocks.length > 0);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -56,22 +88,40 @@ export function ChordVisualizer({
     if (!ctx) return;
 
     let frame = 0;
+    let lastDraw = 0;
 
-    const draw = () => {
+    const draw = (now: number) => {
+      if (!shouldAnimate) {
+        if (now - lastDraw > 500) {
+          lastDraw = now;
+          renderFrame(ctx, canvas, performance.now());
+        }
+        frame = requestAnimationFrame(draw);
+        return;
+      }
+
+      renderFrame(ctx, canvas, now);
+      frame = requestAnimationFrame(draw);
+    };
+
+    const renderFrame = (
+      context: CanvasRenderingContext2D,
+      canvasEl: HTMLCanvasElement,
+      now: number,
+    ) => {
       const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
+      const rect = canvasEl.getBoundingClientRect();
       const w = rect.width;
       const h = rect.height;
 
-      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
-        canvas.width = w * dpr;
-        canvas.height = h * dpr;
+      if (canvasEl.width !== w * dpr || canvasEl.height !== h * dpr) {
+        canvasEl.width = w * dpr;
+        canvasEl.height = h * dpr;
       }
 
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      context.clearRect(0, 0, w, h);
 
-      const now = performance.now();
       const labelW = 18;
       const padX = 6;
       const padY = 4;
@@ -80,30 +130,30 @@ export function ChordVisualizer({
       const rowH = gridH / ROW_ORDER.length;
       const gridW = w - labelW - padX * 2;
 
-      ctx.fillStyle = '#0a0f0a';
-      ctx.fillRect(0, 0, w, h);
+      context.fillStyle = '#0a0f0a';
+      context.fillRect(0, 0, w, h);
 
       ROW_ORDER.forEach((degree, i) => {
         const y = gridTop + i * rowH;
-        ctx.fillStyle = i % 2 === 0 ? '#0e140e' : '#0a0f0a';
-        ctx.fillRect(labelW + padX, y, gridW, rowH);
+        context.fillStyle = i % 2 === 0 ? '#0e140e' : '#0a0f0a';
+        context.fillRect(labelW + padX, y, gridW, rowH);
 
-        ctx.fillStyle = '#3a5a3a';
-        ctx.font = '600 10px "Courier New", monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(DEGREE_TO_KEY[degree], labelW / 2 + padX / 2, y + rowH / 2);
+        context.fillStyle = '#3a5a3a';
+        context.font = '600 10px "Courier New", monospace';
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        context.fillText(DEGREE_TO_KEY[degree], labelW / 2 + padX / 2, y + rowH / 2);
       });
 
       const windowStart = now - WINDOW_MS;
-      ctx.strokeStyle = '#1a2a1a';
-      ctx.lineWidth = 1;
+      context.strokeStyle = '#1a2a1a';
+      context.lineWidth = 1;
       for (let t = Math.ceil(windowStart / 1000) * 1000; t <= now; t += 1000) {
         const x = labelW + padX + ((t - windowStart) / WINDOW_MS) * gridW;
-        ctx.beginPath();
-        ctx.moveTo(x, gridTop);
-        ctx.lineTo(x, gridTop + gridH);
-        ctx.stroke();
+        context.beginPath();
+        context.moveTo(x, gridTop);
+        context.lineTo(x, gridTop + gridH);
+        context.stroke();
       }
 
       for (const block of blocksRef.current) {
@@ -121,38 +171,34 @@ export function ChordVisualizer({
         const bh = rowH - 4;
 
         const color = DEGREE_COLORS[block.degree];
-        ctx.fillStyle = block.endMs === null ? color : color + '99';
-        ctx.fillRect(x0, y, bw, bh);
+        context.fillStyle = block.endMs === null ? color : color + '99';
+        context.fillRect(x0, y, bw, bh);
 
         if (bw > 28) {
-          ctx.fillStyle = block.endMs === null ? '#0a0f0a' : '#e8f5e9';
-          ctx.font = '600 9px "Courier New", monospace';
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(block.name, x0 + 4, y + bh / 2);
+          context.fillStyle = block.endMs === null ? '#0a0f0a' : '#e8f5e9';
+          context.font = '600 9px "Courier New", monospace';
+          context.textAlign = 'left';
+          context.textBaseline = 'middle';
+          context.fillText(block.name, x0 + 4, y + bh / 2);
         }
       }
 
       const playX = labelW + padX + gridW;
-      ctx.strokeStyle = '#5dff8a';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(playX, gridTop);
-      ctx.lineTo(playX, gridTop + gridH);
-      ctx.stroke();
-
-      frame = requestAnimationFrame(draw);
+      context.strokeStyle = '#5dff8a';
+      context.lineWidth = 2;
+      context.beginPath();
+      context.moveTo(playX, gridTop);
+      context.lineTo(playX, gridTop + gridH);
+      context.stroke();
     };
 
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [shouldAnimate]);
 
-  const isActive =
-    looperState === 'record' ||
-    looperState === 'countIn' ||
-    looperState === 'syncing' ||
-    looperState === 'loop';
+  const recentBlocks = [...blocks]
+    .sort((a, b) => b.startMs - a.startMs)
+    .slice(0, 6);
 
   return (
     <div className={styles.wrapper}>
@@ -167,7 +213,23 @@ export function ChordVisualizer({
       <div className={`${styles.chordDisplay} ${chordName ? styles.chordActive : ''}`}>
         {chordName ?? '—'}
       </div>
-      <canvas ref={canvasRef} className={styles.canvas} aria-label="Chord timeline visualizer" />
+      <canvas
+        ref={canvasRef}
+        className={styles.canvas}
+        role="img"
+        aria-label="Chord timeline visualizer"
+      />
+      {recentBlocks.length > 0 && (
+        <ul className={styles.blockList} aria-label="Recent chords played">
+          {recentBlocks.map((block) => (
+            <li key={block.id}>
+              <span className={styles.blockKey}>{DEGREE_TO_KEY[block.degree]}</span>
+              <span>{block.name}</span>
+              {block.endMs === null && <span className={styles.blockLive}>live</span>}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

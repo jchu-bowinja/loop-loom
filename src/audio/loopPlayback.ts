@@ -16,8 +16,9 @@ import type {
 
 export interface PlaybackNoteEvent {
   time: number;
-  type: 'attack' | 'release';
+  type: 'attack' | 'release' | 'drum';
   notes: string[];
+  degree?: ChordDegree;
 }
 
 const DEFAULT_PLAY_MODE: PlayMode = 'play';
@@ -153,6 +154,9 @@ export function expandLoopEvents(
           break;
         case 'arp':
           break;
+        case 'drum':
+          out.push({ time: event.time, type: 'drum', notes: [], degree: event.degree });
+          break;
       }
     } else if (event.type === 'off') {
       if (mode === 'drone') continue;
@@ -175,6 +179,8 @@ export function applyPlaybackEvent(
   event: PlaybackNoteEvent,
   time: number,
 ): void {
+  if (event.type === 'drum') return;
+
   if (event.type === 'attack') {
     if (event.notes.length === 1) {
       synth.triggerAttack(event.notes[0], time);
@@ -188,6 +194,7 @@ export function applyPlaybackEvent(
 
 export function migrateLoopEvent(event: LoopEvent): LoopEvent {
   return {
+    kind: event.kind ?? 'chord',
     playMode: DEFAULT_PLAY_MODE,
     strumSpeed: DEFAULT_STRUM,
     arpPattern: DEFAULT_ARP_PATTERN,

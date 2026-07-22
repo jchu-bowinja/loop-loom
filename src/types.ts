@@ -48,7 +48,10 @@ export type LooperState = 'off' | 'waiting' | 'syncing' | 'countIn' | 'record' |
 
 export type TrackState = 'empty' | 'playing' | 'recording' | 'waiting';
 
+export type LoopEventKind = 'chord' | 'drum';
+
 export interface LoopEvent {
+  kind?: LoopEventKind;
   time: number;
   degree: ChordDegree;
   mod: JoystickMod;
@@ -68,7 +71,7 @@ export interface LoopTrack {
   state: TrackState;
 }
 
-export type PlayMode = 'play' | 'strum' | 'arp' | 'lead' | 'drone';
+export type PlayMode = 'play' | 'strum' | 'arp' | 'lead' | 'drone' | 'drum';
 
 export type StrumSpeed = 'slow' | 'medium' | 'fast';
 
@@ -93,6 +96,12 @@ export interface EngineSettings {
   delaySetting: DelaySetting;
 }
 
+export interface ActiveProjectInfo {
+  id: string;
+  name: string;
+  updatedAt: string;
+}
+
 export interface EngineSnapshot {
   settings: EngineSettings;
   looperState: LooperState;
@@ -104,6 +113,8 @@ export interface EngineSnapshot {
   quantizeGrid: QuantizeGrid;
   canUndo: boolean;
   audioReady: boolean;
+  activeProject: ActiveProjectInfo | null;
+  lastSavedAt: string | null;
 }
 
 export const KEYS: Key[] = [
@@ -206,6 +217,7 @@ export const PLAY_MODES: { id: PlayMode; label: string; description: string }[] 
   { id: 'arp', label: 'Arp', description: 'Arpeggiated pattern synced to BPM' },
   { id: 'lead', label: 'Lead', description: 'Root note only, one at a time' },
   { id: 'drone', label: 'Drone', description: 'Sustain until you switch chord' },
+  { id: 'drum', label: 'Drums', description: 'Each pad triggers a drum sound' },
 ];
 
 export const STRUM_SPEEDS: StrumSpeed[] = ['slow', 'medium', 'fast'];

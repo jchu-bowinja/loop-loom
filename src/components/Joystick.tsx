@@ -1,3 +1,4 @@
+import { MOD_LABELS } from '../constants/labels';
 import type { JoystickDirection } from '../types';
 import styles from './Joystick.module.css';
 
@@ -7,16 +8,16 @@ interface JoystickProps {
   onPress: () => void;
 }
 
-const DIRECTIONS: { id: JoystickDirection; label: string; className: string }[] = [
-  { id: 'up-left', label: '↖', className: styles.upLeft },
-  { id: 'up', label: '↑', className: styles.up },
-  { id: 'up-right', label: '↗', className: styles.upRight },
-  { id: 'left', label: '←', className: styles.left },
-  { id: 'base', label: '●', className: styles.center },
-  { id: 'right', label: '→', className: styles.right },
-  { id: 'down-left', label: '↙', className: styles.downLeft },
-  { id: 'down', label: '↓', className: styles.down },
-  { id: 'down-right', label: '↘', className: styles.downRight },
+const DIRECTIONS: { id: JoystickDirection; arrow: string; className: string }[] = [
+  { id: 'up-left', arrow: '↖', className: styles.upLeft },
+  { id: 'up', arrow: '↑', className: styles.up },
+  { id: 'up-right', arrow: '↗', className: styles.upRight },
+  { id: 'left', arrow: '←', className: styles.left },
+  { id: 'base', arrow: '●', className: styles.center },
+  { id: 'right', arrow: '→', className: styles.right },
+  { id: 'down-left', arrow: '↙', className: styles.downLeft },
+  { id: 'down', arrow: '↓', className: styles.down },
+  { id: 'down-right', arrow: '↘', className: styles.downRight },
 ];
 
 export function Joystick({
@@ -25,7 +26,7 @@ export function Joystick({
   onPress,
 }: JoystickProps) {
   return (
-    <div className={styles.wrapper}>
+    <div className={styles.wrapper} role="group" aria-label="Chord voicing joystick">
       <div className={styles.pad}>
         {DIRECTIONS.map((d) =>
           d.id === 'base' ? (
@@ -38,9 +39,15 @@ export function Joystick({
                 onDirectionChange('base');
                 onPress();
               }}
-              aria-label="Joystick press"
+              aria-label="Looper control — press to record or stop"
+              aria-pressed={direction === 'base'}
             >
-              {d.label}
+              <span className={styles.arrow} aria-hidden="true">
+                {d.arrow}
+              </span>
+              <span className={styles.modLabel} aria-hidden="true">
+                Looper
+              </span>
             </button>
           ) : (
             <button
@@ -51,9 +58,15 @@ export function Joystick({
                 e.preventDefault();
                 onDirectionChange(d.id);
               }}
-              aria-label={`Joystick ${d.id}`}
+              aria-label={`${MOD_LABELS[d.id]} voicing`}
+              aria-pressed={direction === d.id}
             >
-              {d.label}
+              <span className={styles.arrow} aria-hidden="true">
+                {d.arrow}
+              </span>
+              <span className={styles.modLabel} aria-hidden="true">
+                {MOD_LABELS[d.id]}
+              </span>
             </button>
           ),
         )}

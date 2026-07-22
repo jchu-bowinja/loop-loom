@@ -1,0 +1,95 @@
+.panel {
+  width: 100%;
+  max-width: 420px;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #141a14;
+  border: 1px solid #2a3a2a;
+}
+
+.title {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: #5dff8a;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #1a221a;
+  font-size: 0.75rem;
+}
+
+.time {
+  color: #4a6a4a;
+  font-family: 'Courier New', monospace;
+  font-size: 0.65rem;
+}
+
+.chord {
+  color: #c8e6c9;
+  font-weight: 600;
+}
+
+.empty {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #5a7a5a;
+}
+
+.bassBtn {
+  margin-top: 10px;
+  padding: 6px 12px;
+  border: 1px solid #2a3a2a;
+  border-radius: 6px;
+  background: #1e281e;
+  color: #5dff8a;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.bassBtn:hover {
+  border-color: #5dff8a;
+}
+
+.starters {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.starterLabel {
+  font-size: 0.65rem;
+  color: #5a7a5a;
+  width: 100%;
+}
+
+.starterBtn {
+  padding: 4px 8px;
+  border: 1px solid #2a3a2a;
+  border-radius: 4px;
+  background: #1e281e;
+  color: #7a9a7a;
+  font-size: 0.65rem;
+  cursor: pointer;
+}
+
+.starterBtn:hover {
+  border-color: #5dff8a;
+  color: #5dff8a;
+}

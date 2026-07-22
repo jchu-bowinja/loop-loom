@@ -1,0 +1,52 @@
+.bar {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(92vw, 480px);
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #2a3a2a;
+  background: #141a14;
+  color: #c8e6c9;
+  font-size: 0.875rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.info {
+  border-color: #2a4a3a;
+}
+
+.success {
+  border-color: #3a6a4a;
+}
+
+.error {
+  border-color: #6a3a3a;
+  color: #ffcdd2;
+}
+
+.message {
+  flex: 1;
+  line-height: 1.4;
+}
+
+.dismiss {
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+  opacity: 0.75;
+}
+
+.dismiss:hover {
+  opacity: 1;
+}

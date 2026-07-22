@@ -6,7 +6,7 @@ A browser-based chord looper with a 7-button pad, mod keys, synth instruments, p
 
 - **7-button chord pad** (2-4-6 / 1-3-5-7 layout) — maps to diatonic chords in the selected key
 - **Mod keys / joystick** — change voicing (maj/min, 7ths, sus, and more) while a chord is held
-- **Play modes** — Play, Strum, Arp, Lead, Drone (mode settings are recorded into loops)
+- **Play modes** — Play, Strum, Arp, Lead, Drone, Drums (mode settings are recorded into loops)
 - **6 instruments** — Piano, FM E.Piano, Strings, Saw, Vibraphone, Harp (per track)
 - **Effects** — Reverb toggle and delay (off / 1/4 / 1/8 / 1/16)
 - **Multi-track looper** — up to 6 synced layers with count-in, bar-length loops, mute/volume per track
@@ -15,19 +15,36 @@ A browser-based chord looper with a 7-button pad, mod keys, synth instruments, p
 - **Quantize** — snap recordings to 1/8 or 1/16 grid (cycle in looper panel)
 - **Replace track** — re-record one layer without clearing others
 - **Undo** — one-step undo after record, clear, or import (`Cmd/Ctrl+Z`)
-- **Export / import** — download or upload session JSON files
+- **Export / import** — download or upload validated session JSON files
+- **Named projects** — save, rename, and reopen local projects with autosave status
+- **MIDI export** — Standard MIDI File export for use in a DAW
+- **Share links** — copy a compressed URL for small sessions (`#s=…`)
+- **Groove companion** — drum pad mode, starter progressions, and auto-bass layers
+- **Installable PWA** — offline app shell (project data stays in localStorage, not the service worker)
 - **Mobile layout** — sticky play area, collapsible looper controls, larger touch targets
 
 ## Getting started
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/your-org/loop-loom.git
 cd loop-loom
 npm install
 npm run dev
 ```
 
 Open the URL shown in the terminal (usually http://localhost:5173). Click **Tap to Start** to unlock audio, then play.
+
+## Browser support
+
+Loop Loom requires Web Audio, pointer input, and local storage. See [docs/BROWSER_MATRIX.md](docs/BROWSER_MATRIX.md) for the public beta support matrix.
+
+Recommended browsers:
+
+- Chrome / Edge (desktop and Android)
+- Firefox (desktop)
+- Safari (desktop and iOS — audio may pause when switching apps; tap to resume)
+
+Deploy the `dist/` folder to any static host with HTTPS (e.g. Vercel via included `vercel.json`).
 
 ## Play modes
 
@@ -40,6 +57,7 @@ Cycle modes from the **Mode** menu. Strum speed, arp pattern, and arp rate appea
 | **Arp** | Arpeggiated pattern synced to BPM (up, down, or up/down). |
 | **Lead** | Root note only — one chord at a time; a new press replaces the previous. |
 | **Drone** | Full chord sustains until you pick a new one — one active chord at a time. |
+| **Drums** | Each pad triggers a drum sound (kick, snare, hats, tom, ride). |
 
 ## Keyboard shortcuts
 
@@ -69,12 +87,13 @@ Cycle modes from the **Mode** menu. Strum speed, arp pattern, and arp rate appea
 7. **Replace track** to redo a single layer; use **Quantize** for tighter timing
 8. **Export JSON** to back up or share sessions
 
-Use **Clear track** / **Clear all** to reset. Saved loops reload after refresh when you tap **Tap to Start**.
+Use **Clear track** / **Clear all** to reset (both ask for confirmation). Clearing a single track removes only that layer; if every track becomes empty, the looper resets. Saved loops reload after refresh when you tap **Tap to Start**.
 
 ## Tech
 
 - React + TypeScript + Vite
 - [Tone.js](https://tonejs.github.io/) for synthesis and transport-synced playback
+- Vitest for unit tests
 
 ## Scripts
 
@@ -84,3 +103,10 @@ Use **Clear track** / **Clear all** to reset. Saved loops reload after refresh w
 | `npm run build` | Production build |
 | `npm run preview` | Preview production build |
 | `npm run lint` | Run oxlint |
+| `npm run typecheck` | Type-check without emitting |
+| `npm test` | Run unit tests |
+| `npm run test:watch` | Run tests in watch mode |
+
+## License
+
+MIT — see [LICENSE](LICENSE).

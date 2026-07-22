@@ -166,6 +166,47 @@
   text-align: center;
 }
 
+.helpBtn {
+  flex: 0 0 auto;
+  width: 36px;
+  padding: 10px 0;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  background: #2a3a2a;
+  color: #c8e6c9;
+}
+
+.helpBtn:focus-visible {
+  outline: 2px solid #5dff8a;
+  outline-offset: 2px;
+}
+
+.optionGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.optionBtn {
+  padding: 8px 6px;
+  border: 1px solid #2a3a2a;
+  border-radius: 6px;
+  background: #1e281e;
+  color: #c8e6c9;
+  font-size: 0.72rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.optionBtn.selectedOption {
+  background: #3d5a3d;
+  border-color: #5dff8a;
+  color: #5dff8a;
+}
+
 .subBtn {
   width: 100%;
   margin-top: 8px;
@@ -176,4 +217,11 @@
   color: #c8e6c9;
   font-size: 0.8rem;
   cursor: pointer;
+}
+
+.menuBtn:focus-visible,
+.keyOption:focus-visible,
+.optionBtn:focus-visible {
+  outline: 2px solid #5dff8a;
+  outline-offset: 2px;
 }

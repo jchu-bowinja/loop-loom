@@ -1,5 +1,7 @@
 import * as Tone from 'tone';
+import { extractProgression } from './autoBass';
 import { getChordNotes } from './chords';
+import { DRUM_LABELS, DRUM_PAD_MAP, triggerDrum } from './drums';
 import { EffectsChain } from './effects';
 import { createInstrument } from './instruments';
 import { Metronome } from './metronome';
@@ -13,6 +15,17 @@ import {
   buildArpSequence,
   strumNotes,
 } from './playModes';
+import { getLooperAdvanceAction } from './looperStateMachine';
+import {
+  createProject,
+  getActiveProjectId,
+  listProjects,
+  loadProject,
+  renameProject,
+  saveProject,
+  setActiveProjectId,
+  type ProjectMeta,
+} from './projects';
 import { quantizeLoopEvents } from './quantize';
 import {
   downloadSession,
@@ -20,7 +33,10 @@ import {
   parseSession,
   savePersistedState,
   serializeSession,
+  storageLoadErrorMessage,
+  storageSaveErrorMessage,
   type PersistedState,
+  type SessionParseResult,
 } from './storage';
 import type {
   ArpPattern,
@@ -49,6 +65,9 @@ import {
 } from '../types';
 
 type StateListener = (snapshot: EngineSnapshot) => void;
+type NoticeListener = (message: string, variant: 'info' | 'error' | 'success') => void;
+
+export type EngineStartResult = { ok: true } | { ok: false; error: string };
 
 function createEmptyTrack(id: number): LoopTrack {
   return {
@@ -65,6 +84,7 @@ const ALL_DEGREES: ChordDegree[] = [1, 2, 3, 4, 5, 6, 7];
 
 export class AudioEngine {
   private listeners = new Set<StateListener>();
+  private noticeListener: NoticeListener | null = null;
   private audioReady = false;
   private masterGain: Tone.Gain;
   private effects: EffectsChain;
@@ -98,6 +118,8 @@ export class AudioEngine {
   private loopLengthSeconds = 0;
   private displayChord: string | null = null;
   private undoSnapshot: PersistedState | null = null;
+  private activeProjectId: string | null = getActiveProjectId();
+  private lastSavedAt: string | null = null;
 
   private activeDegrees = new Map<ChordDegree, string[]>();
   private activeMods = new Map<ChordDegree, LoopEvent['mod']>();
@@ -127,9 +149,29 @@ export class AudioEngine {
   }
 
   private restorePersistedState(): void {
-    const saved = loadPersistedState();
-    if (!saved) return;
-    this.applyPersistedState(saved, false);
+    if (this.activeProjectId) {
+      const projectState = loadProject(this.activeProjectId);
+      if (projectState) {
+        this.applyPersistedState(projectState, false);
+        return;
+      }
+      this.activeProjectId = null;
+      setActiveProjectId(null);
+    }
+
+    const loaded = loadPersistedState();
+    if (!loaded.ok) {
+      if (loaded.error !== 'unavailable') {
+        this.emitNotice(storageLoadErrorMessage(loaded.error), 'error');
+      }
+      return;
+    }
+    this.applyPersistedState(loaded.state, false);
+  }
+
+  private getActiveProjectMeta(): ProjectMeta | null {
+    if (!this.activeProjectId) return null;
+    return listProjects().find((p) => p.id === this.activeProjectId) ?? null;
   }
 
   private getPersistedState(): PersistedState {
@@ -194,13 +236,184 @@ export class AudioEngine {
   }
 
   private persistState(): void {
-    savePersistedState(this.getPersistedState());
+    const state = this.getPersistedState();
+    const legacy = savePersistedState(state);
+    if (!legacy.ok) {
+      this.emitNotice(storageSaveErrorMessage(legacy.error), 'error');
+    }
+
+    const meta = this.getActiveProjectMeta();
+    if (this.activeProjectId && meta) {
+      const saved = saveProject(this.activeProjectId, meta.name, state);
+      if (!saved.ok) {
+        this.emitNotice('Could not save project — storage may be full.', 'error');
+      } else {
+        this.lastSavedAt = new Date().toISOString();
+      }
+    }
+  }
+
+  createNamedProject(name: string): boolean {
+    const trimmed = name.trim();
+    if (!trimmed) return false;
+    const result = createProject(trimmed, this.getPersistedState());
+    if (!result.ok) {
+      this.emitNotice('Could not create project.', 'error');
+      return false;
+    }
+    this.activeProjectId = getActiveProjectId();
+    this.lastSavedAt = new Date().toISOString();
+    this.notify();
+    return true;
+  }
+
+  loadNamedProject(id: string): boolean {
+    const state = loadProject(id);
+    if (!state) {
+      this.emitNotice('Project could not be loaded.', 'error');
+      return false;
+    }
+    this.activeProjectId = id;
+    setActiveProjectId(id);
+    this.applyPersistedState(state);
+    this.notify();
+    return true;
+  }
+
+  renameActiveProject(name: string): boolean {
+    if (!this.activeProjectId) return false;
+    const trimmed = name.trim();
+    if (!trimmed) return false;
+    renameProject(this.activeProjectId, trimmed);
+    this.notify();
+    return true;
+  }
+
+  getPersistedStatePublic(): PersistedState {
+    return this.getPersistedState();
+  }
+
+  applyStarterProgression(degrees: number[]): boolean {
+    const valid = degrees.filter((d) => d >= 1 && d <= 7) as ChordDegree[];
+    if (valid.length === 0) return false;
+
+    if (this.loopLengthSeconds <= 0) {
+      this.emitNotice('Arm the looper and set bars before applying a starter.', 'info');
+      return false;
+    }
+
+    this.captureUndo();
+    const step = this.loopLengthSeconds / valid.length;
+    const events: LoopEvent[] = [];
+
+    for (let i = 0; i < valid.length; i++) {
+      const degree = valid[i];
+      const start = i * step;
+      const end = i === valid.length - 1 ? this.loopLengthSeconds : (i + 1) * step;
+      events.push({
+        kind: 'chord',
+        time: start,
+        degree,
+        mod: 'base',
+        type: 'on',
+        playMode: 'play',
+      });
+      events.push({
+        kind: 'chord',
+        time: Math.max(start + 0.05, end - 0.05),
+        degree,
+        mod: 'base',
+        type: 'off',
+        playMode: 'play',
+      });
+    }
+
+    const track = this.tracks[this.currentTrackIndex];
+    track.events = events;
+    track.state =
+      this.looperState === 'loop' ? 'playing' : events.length > 0 ? 'waiting' : 'empty';
+    this.persistState();
+    if (this.looperState === 'loop') {
+      this.rebuildAllParts();
+    }
+    this.notify();
+    this.emitNotice('Starter progression added to current track.', 'success');
+    return true;
+  }
+
+  applyAutoBassLayer(): boolean {
+    const source = this.tracks.find(
+      (t) =>
+        t.events.length > 0 &&
+        t.events.some((e) => e.type === 'on' && (e.kind ?? 'chord') !== 'drum'),
+    );
+    if (!source) {
+      this.emitNotice('Record a chord loop first.', 'info');
+      return false;
+    }
+    if (this.loopLengthSeconds <= 0) {
+      this.emitNotice('Set loop length before adding bass.', 'info');
+      return false;
+    }
+
+    const emptyIndex = this.tracks.findIndex((t) => t.events.length === 0);
+    if (emptyIndex === -1) {
+      this.emitNotice('No empty track available for bass.', 'info');
+      return false;
+    }
+
+    this.captureUndo();
+    const progression = extractProgression(source.events, this.settings.key);
+    const events: LoopEvent[] = [];
+
+    for (let i = 0; i < progression.length; i++) {
+      const step = progression[i];
+      const endTime = progression[i + 1]?.time ?? this.loopLengthSeconds;
+      events.push({
+        kind: 'chord',
+        time: step.time,
+        degree: step.degree,
+        mod: 'base',
+        type: 'on',
+        playMode: 'lead',
+      });
+      events.push({
+        kind: 'chord',
+        time: Math.max(step.time + 0.05, endTime - 0.05),
+        degree: step.degree,
+        mod: 'base',
+        type: 'off',
+        playMode: 'lead',
+      });
+    }
+
+    const track = this.tracks[emptyIndex];
+    track.instrumentId = 'strings';
+    track.events = events;
+    track.state =
+      this.looperState === 'loop' ? 'playing' : events.length > 0 ? 'waiting' : 'empty';
+    this.replaceTrackSynth(emptyIndex, track.instrumentId);
+    this.persistState();
+    if (this.looperState === 'loop') {
+      this.rebuildAllParts();
+    }
+    this.notify();
+    this.emitNotice('Auto-bass added to next empty track.', 'success');
+    return true;
   }
 
   subscribe(listener: StateListener): () => void {
     this.listeners.add(listener);
     listener(this.getSnapshot());
     return () => this.listeners.delete(listener);
+  }
+
+  setNoticeListener(listener: NoticeListener | null): void {
+    this.noticeListener = listener;
+  }
+
+  private emitNotice(message: string, variant: 'info' | 'error' | 'success' = 'info'): void {
+    this.noticeListener?.(message, variant);
   }
 
   private notify(): void {
@@ -224,12 +437,22 @@ export class AudioEngine {
       quantizeGrid: this.quantizeGrid,
       canUndo: this.undoSnapshot !== null,
       audioReady: this.audioReady,
+      activeProject: this.getActiveProjectMeta(),
+      lastSavedAt: this.lastSavedAt,
     };
   }
 
-  async start(): Promise<void> {
-    await Tone.start();
-    await this.effects.init();
+  async start(): Promise<EngineStartResult> {
+    try {
+      await Tone.start();
+      await this.effects.init();
+    } catch {
+      return {
+        ok: false,
+        error: 'Audio could not start. Check browser permissions and try again.',
+      };
+    }
+
     Tone.getTransport().bpm.value = this.settings.bpm;
     this.audioReady = true;
 
@@ -246,6 +469,7 @@ export class AudioEngine {
     }
 
     this.notify();
+    return { ok: true };
   }
 
   setKey(key: EngineSettings['key']): void {
@@ -449,13 +673,14 @@ export class AudioEngine {
     downloadSession(this.exportSession());
   }
 
-  importSession(json: string): boolean {
+  importSession(json: string): SessionParseResult {
     const parsed = parseSession(json);
-    if (!parsed) return false;
+    if (!parsed.ok) return parsed;
     this.captureUndo();
-    this.applyPersistedState(parsed);
+    this.applyPersistedState(parsed.state);
     this.notify();
-    return true;
+    this.emitNotice('Session imported.', 'success');
+    return parsed;
   }
 
   setTrackVolume(trackIndex: number, volume: number): void {
@@ -529,6 +754,18 @@ export class AudioEngine {
     const attackTime = now + 0.01;
     const mode = this.settings.playMode;
 
+    if (mode === 'drum') {
+      triggerDrum(degree, this.liveGain, attackTime);
+      this.displayChord = DRUM_LABELS[DRUM_PAD_MAP[degree]];
+      this.activeDegrees.set(degree, []);
+      this.activeMods.set(degree, mod);
+      if (this.looperState === 'record') {
+        this.recordEvent('on', degree, mod);
+      }
+      this.notify();
+      return token;
+    }
+
     if (mode === 'lead' || mode === 'drone') {
       this.releaseOtherDegrees(degree, now);
     }
@@ -564,6 +801,13 @@ export class AudioEngine {
 
   releaseChord(degree: ChordDegree, token?: number): void {
     if (token !== undefined && this.pressToken.get(degree) !== token) {
+      return;
+    }
+
+    if (this.settings.playMode === 'drum') {
+      this.activeDegrees.delete(degree);
+      this.activeMods.delete(degree);
+      this.notify();
       return;
     }
 
@@ -663,6 +907,7 @@ export class AudioEngine {
         : Math.max(0, elapsed);
 
     this.recordingEvents.push({
+      kind: this.settings.playMode === 'drum' ? 'drum' : 'chord',
       time,
       degree,
       mod,
@@ -675,23 +920,23 @@ export class AudioEngine {
   }
 
   advanceLooper(): void {
-    switch (this.looperState) {
-      case 'off':
+    const action = getLooperAdvanceAction(this.looperState, {
+      syncScheduled: this.syncLoopStartHandler !== null,
+    });
+    switch (action) {
+      case 'enter_waiting':
         this.enterWaiting();
         break;
-      case 'waiting':
-        if (this.syncLoopStartHandler !== null) return;
+      case 'arm_recording':
         this.armRecording();
         break;
-      case 'syncing':
-        break;
-      case 'record':
+      case 'stop_recording':
         this.stopRecording();
         break;
-      case 'loop':
+      case 'arm_next_layer':
         this.armNextLayer();
         break;
-      case 'countIn':
+      case 'noop':
         break;
     }
   }
@@ -705,7 +950,8 @@ export class AudioEngine {
     track.events = [];
     track.state = 'empty';
 
-    if (this.currentTrackIndex === 0) {
+    const anyContent = this.tracks.some((t) => t.events.length > 0);
+    if (!anyContent) {
       this.clearAllTracksWithoutUndo();
       return;
     }
@@ -983,6 +1229,10 @@ export class AudioEngine {
         playbackEvents.map((event) => [event.time, event]);
 
       const part = new Tone.Part((time, event) => {
+        if (event.type === 'drum' && event.degree !== undefined) {
+          triggerDrum(event.degree, this.trackGains[i], time);
+          return;
+        }
         applyPlaybackEvent(this.trackSynths[i], event, time);
       }, partEvents);
 

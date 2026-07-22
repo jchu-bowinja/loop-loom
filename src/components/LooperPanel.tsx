@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { MAX_IMPORT_BYTES } from '../audio/sessionValidation';
 import type { InstrumentId, LoopTrack, LooperState, QuantizeGrid } from '../types';
 import { INSTRUMENTS, QUANTIZE_LABELS } from '../types';
 import styles from './LooperPanel.module.css';
@@ -22,8 +23,10 @@ interface LooperPanelProps {
   onUndo: () => void;
   onCycleQuantize: () => void;
   onExportSession: () => void;
-  onImportSession: (json: string) => boolean;
+  onImportSession: (json: string) => void;
   onAdjustBars: (delta: number) => void;
+  onAdvanceLooper: () => void;
+  onImportError?: (message: string) => void;
 }
 
 function trackLabel(state: LoopTrack['state'], looperState: LooperState, isCurrent: boolean): string {
@@ -55,6 +58,8 @@ export function LooperPanel({
   onExportSession,
   onImportSession,
   onAdjustBars,
+  onAdvanceLooper,
+  onImportError,
 }: LooperPanelProps) {
   const currentTrack = tracks[currentTrackIndex];
   const importRef = useRef<HTMLInputElement>(null);
@@ -69,14 +74,53 @@ export function LooperPanel({
     looperState !== 'countIn' &&
     (currentHasContent || looperState === 'loop');
 
+  const hasAnyContent = tracks.some((t) => t.events.length > 0);
+
+  const handleClearTrack = () => {
+    if (!currentHasContent) return;
+    const message =
+      currentTrackIndex === 0 && hasAnyContent
+        ? 'Clear Track 1? Other layers will keep playing.'
+        : `Clear Track ${currentTrackIndex + 1}? This cannot be undone except with Undo.`;
+    if (!window.confirm(message)) return;
+    onClearTrack();
+  };
+
+  const handleClearAll = () => {
+    if (!hasAnyContent && looperState === 'off') return;
+    if (!window.confirm('Clear all tracks and reset the looper?')) return;
+    onClearAll();
+  };
+
+  const applyImport = (json: string) => {
+    if (hasAnyContent || looperState !== 'off') {
+      if (!window.confirm('Import will replace your current session. Continue?')) {
+        return;
+      }
+    }
+    onImportSession(json);
+  };
+
   const handleImportFile = (file: File | undefined) => {
     if (!file) return;
+
+    if (file.size > MAX_IMPORT_BYTES) {
+      onImportError?.('That file is too large to import.');
+      if (importRef.current) importRef.current.value = '';
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = () => {
       const text = reader.result;
       if (typeof text === 'string') {
-        onImportSession(text);
+        applyImport(text);
+      } else {
+        onImportError?.('Could not read that file.');
       }
+    };
+    reader.onerror = () => {
+      onImportError?.('Could not read that file.');
     };
     reader.readAsText(file);
     if (importRef.current) importRef.current.value = '';
@@ -84,6 +128,47 @@ export function LooperPanel({
 
   return (
     <div className={styles.panel}>
+      <div className={styles.transport}>
+        {(looperState === 'off' || looperState === 'waiting' || looperState === 'countIn' || looperState === 'syncing') && (
+          <button
+            type="button"
+            className={styles.recordBtn}
+            onClick={onAdvanceLooper}
+            aria-label={looperState === 'waiting' ? 'Start recording' : 'Arm looper'}
+          >
+            {looperState === 'waiting' || looperState === 'countIn' || looperState === 'syncing'
+              ? '● Record'
+              : '● Arm looper'}
+          </button>
+        )}
+        {looperState === 'record' && (
+          <button
+            type="button"
+            className={styles.stopBtn}
+            onClick={onAdvanceLooper}
+            aria-label="Stop recording"
+          >
+            ■ Stop
+          </button>
+        )}
+        {looperState === 'loop' && (
+          <button
+            type="button"
+            className={styles.layerBtn}
+            onClick={onAdvanceLooper}
+            aria-label="Add layer"
+          >
+            + Add layer
+          </button>
+        )}
+        <span className={styles.transportHint}>
+          {looperState === 'off' && 'Press to start looping'}
+          {looperState === 'waiting' && 'Set bars below, then Record'}
+          {looperState === 'record' && 'Recording…'}
+          {looperState === 'loop' && 'Loop playing'}
+        </span>
+      </div>
+
       <div className={styles.tracks}>
         {tracks.map((track) => {
           const isCurrent = track.id === currentTrackIndex;
@@ -215,10 +300,10 @@ export function LooperPanel({
             <button type="button" onClick={onUndo} disabled={!canUndo}>
               Undo
             </button>
-            <button type="button" onClick={onClearTrack}>
+            <button type="button" onClick={handleClearTrack} disabled={!currentHasContent}>
               Clear track
             </button>
-            <button type="button" onClick={onClearAll}>
+            <button type="button" onClick={handleClearAll}>
               Clear all
             </button>
           </div>
