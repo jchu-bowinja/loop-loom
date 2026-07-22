@@ -1,0 +1,179 @@
+.bar {
+  width: 100%;
+  max-width: 420px;
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.menuBtn {
+  flex: 1;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: #1a1a1a;
+  transition: filter 0.1s, transform 0.08s;
+}
+
+.menuBtn:hover {
+  filter: brightness(1.1);
+}
+
+.menuBtn.open {
+  transform: translateY(2px);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.keyBtn {
+  background: #9e9e9e;
+}
+
+.soundBtn {
+  background: #ffd54f;
+}
+
+.bpmBtn {
+  background: #ef5350;
+  color: white;
+}
+
+.modeBtn {
+  background: #e53935;
+  color: white;
+}
+
+.panel {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #141a14;
+  border: 1px solid #2a3a2a;
+}
+
+.keyGrid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.keyOption {
+  padding: 8px 4px;
+  border: 1px solid #2a3a2a;
+  border-radius: 6px;
+  background: #1e281e;
+  color: #c8e6c9;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.keyOption.selected {
+  background: #3d5a3d;
+  border-color: #5dff8a;
+  color: #5dff8a;
+}
+
+.octaveRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  gap: 8px;
+}
+
+.octaveRow button {
+  padding: 6px 12px;
+  border: 1px solid #2a3a2a;
+  border-radius: 6px;
+  background: #1e281e;
+  color: #c8e6c9;
+  cursor: pointer;
+}
+
+.octaveRow span {
+  font-size: 0.8rem;
+  color: #7a9a7a;
+}
+
+.currentSound {
+  margin: 0 0 8px;
+  font-size: 1rem;
+  color: #ffd54f;
+  text-align: center;
+}
+
+.cycleBtn {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #ffd54f;
+  border-radius: 6px;
+  background: transparent;
+  color: #ffd54f;
+  cursor: pointer;
+}
+
+.bpmSlider {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: #c8e6c9;
+}
+
+.bpmSlider input {
+  width: 100%;
+}
+
+.fxRow {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.fxBtn {
+  flex: 1;
+  padding: 8px;
+  border: 1px solid #5dff8a;
+  border-radius: 6px;
+  background: transparent;
+  color: #5dff8a;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.fxBtn.fxOn {
+  background: #3d5a3d;
+  border-color: #5dff8a;
+}
+
+.modeTitle {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  color: #ef5350;
+  text-align: center;
+  font-weight: 600;
+}
+
+.modeDesc {
+  margin: 0 0 10px;
+  font-size: 0.75rem;
+  color: #7a9a7a;
+  text-align: center;
+}
+
+.subBtn {
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid #2a3a2a;
+  border-radius: 6px;
+  background: #1e281e;
+  color: #c8e6c9;
+  font-size: 0.8rem;
+  cursor: pointer;
+}

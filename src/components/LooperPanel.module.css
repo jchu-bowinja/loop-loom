@@ -1,0 +1,276 @@
+.panel {
+  width: 100%;
+  max-width: 420px;
+  padding: 14px;
+  border-radius: 10px;
+  background: #141a14;
+  border: 1px solid #2a3a2a;
+}
+
+.tracks {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.track {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border: 2px solid #2a3a2a;
+  border-radius: 8px;
+  background: #1a221a;
+  color: #5a7a5a;
+  cursor: pointer;
+  font-size: 0.65rem;
+}
+
+.track.filled {
+  border-color: #3d5a3d;
+  color: #5dff8a;
+}
+
+.track.current {
+  box-shadow: 0 0 0 2px #5dff8a;
+}
+
+.track.recording {
+  border-color: #ff6b6b;
+  color: #ff6b6b;
+  animation: pulse 0.8s infinite alternate;
+}
+
+.trackNum {
+  font-weight: 700;
+}
+
+.trackKey {
+  font-size: 0.5rem;
+  color: #4a6a4a;
+  letter-spacing: 0.02em;
+}
+
+.track.current .trackKey {
+  color: #5dff8a;
+}
+
+.trackState {
+  font-size: 0.55rem;
+  letter-spacing: 0.05em;
+}
+
+.barControl {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: 0.8rem;
+  color: #9a9a9a;
+}
+
+.barControl button {
+  margin-left: 6px;
+  padding: 4px 10px;
+  border: 1px solid #2a3a2a;
+  border-radius: 4px;
+  background: #1e281e;
+  color: #c8e6c9;
+  cursor: pointer;
+}
+
+.loopInfo {
+  margin: 8px 0 0;
+  font-size: 0.75rem;
+  color: #5a7a5a;
+  text-align: center;
+}
+
+.mixer {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mixerRow {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 72px) 52px 1fr;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: #7a9a7a;
+}
+
+.mixerSound {
+  padding: 2px 4px;
+  border: 1px solid #2a3a2a;
+  border-radius: 4px;
+  background: #1e281e;
+  color: #c8e6c9;
+  font-size: 0.6rem;
+  max-width: 100%;
+}
+
+.trackSound {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px;
+  border-radius: 6px;
+  background: #1a221a;
+  border: 1px solid #2a3a2a;
+}
+
+.soundLabel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.7rem;
+  color: #7a9a7a;
+}
+
+.soundSelect {
+  padding: 6px 8px;
+  border: 1px solid #2a3a2a;
+  border-radius: 4px;
+  background: #0a0f0a;
+  color: #ffd54f;
+  font-size: 0.75rem;
+}
+
+.soundCycle {
+  padding: 8px 10px;
+  border: 1px solid #ffd54f;
+  border-radius: 6px;
+  background: transparent;
+  color: #ffd54f;
+  font-size: 0.7rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mixerRow button {
+  padding: 3px 6px;
+  border: 1px solid #2a3a2a;
+  border-radius: 4px;
+  background: #1e281e;
+  color: #c8e6c9;
+  font-size: 0.65rem;
+  cursor: pointer;
+}
+
+.mixerRow button.muted {
+  color: #ff6b6b;
+  border-color: #ff6b6b;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.sessionRow {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.sessionRow button {
+  flex: 1;
+  padding: 8px;
+  border: 1px solid #2a3a2a;
+  border-radius: 6px;
+  background: #1e281e;
+  color: #7a9a7a;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.hiddenFile {
+  display: none;
+}
+
+.quantizeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: 0.8rem;
+  color: #9a9a9a;
+}
+
+.quantizeRow button {
+  padding: 4px 12px;
+  border: 1px solid #2a3a2a;
+  border-radius: 4px;
+  background: #1e281e;
+  color: #c8e6c9;
+  cursor: pointer;
+}
+
+.expandToggle {
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px;
+  border: 1px solid #2a3a2a;
+  border-radius: 6px;
+  background: #1a221a;
+  color: #7a9a7a;
+  font-size: 0.75rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.expandedBody {
+  margin-top: 8px;
+}
+
+@media (min-width: 481px) {
+  .expandToggle {
+    display: none;
+  }
+
+  .expandedBody {
+    margin-top: 0;
+  }
+}
+
+.actions button {
+  padding: 8px;
+  border: 1px solid #2a3a2a;
+  border-radius: 6px;
+  background: #1e281e;
+  color: #c8e6c9;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.actions button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.actions button:hover {
+  background: #2a382a;
+}
+
+@keyframes pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.6;
+  }
+}
+
+@media (max-width: 480px) {
+  .tracks {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

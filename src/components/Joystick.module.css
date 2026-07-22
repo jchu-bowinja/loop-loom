@@ -1,0 +1,60 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.pad {
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  grid-template-rows: repeat(3, 44px);
+  gap: 4px;
+  padding: 8px;
+  border-radius: 50%;
+  background: #141a14;
+  border: 3px solid #2a3a2a;
+}
+
+.sector {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: #1e281e;
+  color: #7a9a7a;
+  font-size: 1rem;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  transition: background 0.08s, color 0.08s;
+}
+
+.sector:hover {
+  background: #2a382a;
+}
+
+.sector.active {
+  background: #3d5a3d;
+  color: #5dff8a;
+}
+
+.center {
+  border-radius: 50%;
+  font-size: 1.2rem;
+}
+
+@media (max-width: 480px) {
+  .pad {
+    grid-template-columns: repeat(3, 48px);
+    grid-template-rows: repeat(3, 48px);
+    gap: 5px;
+    padding: 10px;
+  }
+
+  .sector {
+    font-size: 1.1rem;
+    border-radius: 10px;
+  }
+}
